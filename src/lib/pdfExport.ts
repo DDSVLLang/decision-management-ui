@@ -113,7 +113,7 @@ function drawColumnHeader(doc: jsPDF, y: number): number {
     // Row 3: sub-label
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(FONT_SIZE - 1)
-    doc.text('Betreff / Stand der Erledigung', MARGIN, y)
+    doc.text('Betreff / Beschlusstext / Stand der Erledigung', MARGIN, y)
     y += LINE_H
 
     // Bottom border
@@ -172,6 +172,14 @@ function getReportContent(decision: ReportDecision, year: string): string {
     return decision.reports.find((r) => r.year === year)?.content ?? 'Keine Angaben'
 }
 
+/** Beschlusstext druckfertig: Windows-Zeilenenden und Tabs würde jsPDF als Steuerzeichen ausgeben. */
+function getDecisionText(decision: ReportDecision): string {
+    return (decision.content ?? '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/\t/g, ' ')
+        .trim()
+}
+
 function getExpectedCompletion(decision: ReportDecision, year: string): string {
     if (!decision.reports?.length) return ''
     return decision.reports.find((r) => r.year === year)?.expectedCompletionQuarter ?? ''
@@ -205,6 +213,7 @@ function estimateBlockHeight(doc: jsPDF, decision: ReportDecision, year: string)
     const dataRowH        = Math.max(gremiumLines, drucksacheLines, deptLines, 1) * LINE_H
 
     const titleLines     = (doc.splitTextToSize(decision.title ?? '', cw) as string[]).length
+    const textLines      = (doc.splitTextToSize(getDecisionText(decision), cw) as string[]).length
     const sachstand      = getReportContent(decision, year)
     const sachstandLines = (doc.splitTextToSize(sachstand, cw) as string[]).length
 
@@ -212,6 +221,8 @@ function estimateBlockHeight(doc: jsPDF, decision: ReportDecision, year: string)
         themaLines * LINE_H + THEMA_GAP     // Thema + tight gap
         + dataRowH + SECTION_GAP            // Data row
         + titleLines * LINE_H + SECTION_GAP // Betreff
+        + LINE_H                            // "Beschlusstext:" label
+        + textLines * LINE_H + SECTION_GAP  // Beschlusstext
         + LINE_H                            // "Sachstand:" label
         + sachstandLines * LINE_H           // Sachstand content
         + 2                                 // safety margin
@@ -262,6 +273,7 @@ function buildPDFDoc(options: PDFExportOptions): jsPDF {
             ?? ''
         const completion     = getExpectedCompletion(decision, year)
         const titleText      = decision.title ?? ''
+        const decisionText   = getDecisionText(decision)
         const sachstand      = getReportContent(decision, year)
 
         // ── Keep entire block on one page ─────────────────────────────────
@@ -309,6 +321,14 @@ function buildPDFDoc(options: PDFExportOptions): jsPDF {
         // ── Betreff ───────────────────────────────────────────────────────
         doc.setFont('helvetica', 'normal')
         y = writeWrapped(doc, titleText, MARGIN, y, contentWidth(doc), LINE_H, onNewPage)
+        y += SECTION_GAP
+
+        // ── Beschlusstext ─────────────────────────────────────────────────
+        doc.setFont('helvetica', 'bold')
+        y = writeLine(doc, 'Beschlusstext:', MARGIN, y, LINE_H, onNewPage)
+
+        doc.setFont('helvetica', 'normal')
+        y = writeWrapped(doc, decisionText, MARGIN, y, contentWidth(doc), LINE_H, onNewPage)
         y += SECTION_GAP
 
         // ── Sachstand ─────────────────────────────────────────────────────
