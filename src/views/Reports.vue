@@ -30,11 +30,23 @@
             <p class="text-2xl font-bold text-warning-900">{{ reportsStore.inProgressDecisions.length }}</p>
           </div>
 
-          <div class="bg-error-50 p-6 rounded-lg">
+          <button
+              type="button"
+              @click="reportsStore.toggleMissingReportFilter()"
+              :aria-pressed="reportsStore.showOnlyMissingReport"
+              :title="reportsStore.showOnlyMissingReport ? 'Wieder alle Beschlüsse anzeigen' : 'Nur Beschlüsse ohne Sachstand anzeigen'"
+              :class="[
+                'bg-error-50 p-6 rounded-lg text-left hover:bg-error-100 focus:outline-none focus:ring-2 focus:ring-error-500',
+                reportsStore.showOnlyMissingReport ? 'ring-2 ring-error-500' : ''
+              ]"
+          >
             <p class="text-sm text-error-600">Fehlende Sachstand</p>
             <p class="text-2xl font-bold text-error-900">{{ reportsStore.decisionsWithoutReportForSelectedYear.length }}</p>
             <p class="text-xs text-error-600 mt-1">Beschlüsse ohne Bericht für {{ reportsStore.selectedYear }}</p>
-          </div>
+            <p class="text-xs text-error-700 font-medium mt-2">
+              {{ reportsStore.showOnlyMissingReport ? 'Filter aktiv · Klicken zum Aufheben' : 'Klicken zum Anzeigen' }}
+            </p>
+          </button>
 
           <div class="bg-primary-50 p-6 rounded-lg">
             <p class="text-sm text-primary-600">Gesamt</p>
@@ -51,6 +63,21 @@
         </div>
 
         <div v-else>
+          <div
+              v-if="reportsStore.showOnlyMissingReport"
+              class="px-6 py-3 bg-error-50 border-b border-error-100 flex items-center justify-between text-sm text-error-700"
+          >
+            <span>
+              Gefiltert: {{ reportsStore.visibleReportDecisions.length }} Beschlüsse ohne Sachstand für {{ reportsStore.selectedYear }}
+            </span>
+            <button
+                type="button"
+                @click="reportsStore.toggleMissingReportFilter()"
+                class="font-medium underline hover:text-error-900"
+            >
+              Filter aufheben
+            </button>
+          </div>
           <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
@@ -79,7 +106,7 @@
               </thead>
               <tbody class="bg-white divide-y divide-gray-200">
               <tr
-                  v-for="decision in reportsStore.reportDecisions"
+                  v-for="decision in reportsStore.visibleReportDecisions"
                   :key="decision.id"
                   :class="[
                     isMissingReport(decision) ? 'bg-error-50 hover:bg-error-100' : 'hover:bg-gray-50'
@@ -117,8 +144,10 @@
             </table>
           </div>
 
-          <div v-if="reportsStore.reportDecisions.length === 0" class="p-8 text-center text-gray-500">
-            Alle Beschlüsse sind abgeschlossen.
+          <div v-if="reportsStore.visibleReportDecisions.length === 0" class="p-8 text-center text-gray-500">
+            {{ reportsStore.showOnlyMissingReport
+                ? `Für ${reportsStore.selectedYear} ist bei allen Beschlüssen ein Sachstand eingetragen.`
+                : 'Alle Beschlüsse sind abgeschlossen.' }}
           </div>
 
           <!-- Pagination -->
@@ -253,6 +282,7 @@ const visiblePages = computed(() => {
 })
 
 onMounted(() => {
+  reportsStore.showOnlyMissingReport = false
   reportsStore.fetchReportDecisions()
 })
 

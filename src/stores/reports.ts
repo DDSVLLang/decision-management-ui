@@ -140,6 +140,17 @@ export const useReportsStore = defineStore('reports', () => {
         })
     )
 
+    // Nur die Ansicht wird gefiltert; Druck und PDF nutzen weiter printableReportDecisions.
+    const showOnlyMissingReport = ref(false)
+
+    const visibleReportDecisions = computed(() =>
+        showOnlyMissingReport.value ? decisionsWithoutReportForSelectedYear.value : reportDecisions.value
+    )
+
+    function toggleMissingReportFilter() {
+        showOnlyMissingReport.value = !showOnlyMissingReport.value
+    }
+
     function getCurrentYear(): string {
         const now = new Date()
         const currentYear = now.getFullYear()
@@ -193,6 +204,9 @@ export const useReportsStore = defineStore('reports', () => {
         reportDecisions,
         printableReportDecisions,
         decisionsWithoutReportForSelectedYear,
+        showOnlyMissingReport,
+        visibleReportDecisions,
+        toggleMissingReportFilter,
         fetchReportDecisions,
         getCurrentYear,
         generateYearOptions,
