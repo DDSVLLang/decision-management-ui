@@ -5,7 +5,7 @@
         <p class="text-gray-500">Lade Beschluss...</p>
       </div>
     </div>
-    <div v-else-if="!hasAccess" class="p-6">
+    <div v-else-if="accessDenied" class="p-6">
       <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
         <h2 class="text-xl font-bold text-red-900 mb-2">Zugriff verweigert</h2>
         <p class="text-red-700 mb-4">Sie haben keine Berechtigung, diesen Beschluss zu sehen.</p>
@@ -312,7 +312,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useDecisionStore } from '../stores/decisions'
+import { useDecisionStore, type DecisionLoadResult } from '../stores/decisions'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 import AppLayout from '../components/AppLayout.vue'
@@ -325,22 +325,24 @@ const store = useDecisionStore()
 const authStore = useAuthStore()
 const toastStore = useToastStore()
 const isLoading = ref(false)
+const loadResult = ref<DecisionLoadResult | null>(null)
 
 const decision = computed(() =>
     store.decisions.find(d => d.id === route.params.id as string)
 )
 
-const hasAccess = computed(() => {
+const accessDenied = computed(() => {
+  if (loadResult.value === 'forbidden') return true
   if (!decision.value) return false
-  if (authStore.isAdmin) return true
-  if (!authStore.user?.department) return false
-  return decision.value.responsibleDepartments.includes(authStore.user.department?.name)
+  if (authStore.isAdmin) return false
+  if (!authStore.user?.department) return true
+  return !decision.value.responsibleDepartments.includes(authStore.user.department.name)
 })
 
 onMounted(async () => {
   if (!decision.value) {
     isLoading.value = true
-    await store.fetchDecisions({ page: 0, size: 100 }) // TODO
+    loadResult.value = await store.loadDecision(route.params.id as string)
     isLoading.value = false
   }
 })

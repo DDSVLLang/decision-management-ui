@@ -130,6 +130,13 @@ export interface UpdateDecisionResponse {
     timestamp: string
 }
 
+export interface GetDecisionResponse {
+    success: boolean
+    message?: string
+    data: Decision
+    timestamp: string
+}
+
 export interface DeleteDecisionResponse {
     success: boolean
     message: string
@@ -180,6 +187,11 @@ export class DecisionsApi {
             console.error('Error searching decisions:', error)
             throw error
         }
+    }
+
+    static async getDecision(id: string): Promise<Decision> {
+        const response = await api.get<GetDecisionResponse>(`/api/v1/decision/${id}`)
+        return response.data
     }
 
     static async createDecision(data: CreateDecisionRequest): Promise<CreateDecisionResponse> {

@@ -367,6 +367,14 @@ onMounted(async () => {
 
   await store.loadManagementData()
 
+  if (isEdit.value && decisionId.value && !decision.value) {
+    const result = await store.loadDecision(decisionId.value)
+    if (result !== 'loaded') {
+      router.push(`/decisions/${decisionId.value}`)
+      return
+    }
+  }
+
   if (isEdit.value && decision.value) {
     form.value = {
       title: decision.value.title,

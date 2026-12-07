@@ -2,6 +2,14 @@ import { AuthApi } from './authApi'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
+/** Fehler einer API-Antwort mit HTTP-Status, z. B. um 403 von 404 zu unterscheiden. */
+export class ApiError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message)
+        this.name = 'ApiError'
+    }
+}
+
 interface ApiRequestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
     body?: any
@@ -39,7 +47,7 @@ async function apiRequest<T>(endpoint: string, options: ApiRequestOptions = {}):
             }
         } catch {
         }
-        throw new Error(errorMessage)
+        throw new ApiError(errorMessage, response.status)
     }
 
     if (response.status === 204) {

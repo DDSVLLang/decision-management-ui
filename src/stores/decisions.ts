@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useManagementStore } from './management'
 import { DecisionsApi, type Decision as ApiDecision, type Department, type DecisionSearchParams } from '../lib/decisionsApi'
 import { ReportsApi } from '../lib/reportsApi'
+import { ApiError } from '../lib/api'
 
 export interface Decision {
   id: string
@@ -41,6 +42,8 @@ export interface Report {
 }
 
 export { type Department } from '../lib/decisionsApi'
+
+export type DecisionLoadResult = 'loaded' | 'forbidden' | 'not-found' | 'error'
 
 function mapApiDecisionToDecision(apiDecision: ApiDecision): Decision {
   return {
@@ -97,6 +100,26 @@ export const useDecisionStore = defineStore('decisions', () => {
       console.error('Error fetching decisions:', err)
     } finally {
       loading.value = false
+    }
+  }
+
+  /** Lädt einen Beschluss per ID, auch wenn er nicht auf der geladenen Listenseite steht, und legt ihn im Store ab. */
+  async function loadDecision(id: string): Promise<DecisionLoadResult> {
+    try {
+      const loaded = mapApiDecisionToDecision(await DecisionsApi.getDecision(id))
+      const index = decisions.value.findIndex(d => d.id === id)
+      if (index !== -1) {
+        decisions.value[index] = loaded
+      } else {
+        decisions.value.push(loaded)
+      }
+      return 'loaded'
+    } catch (err: any) {
+      if (err instanceof ApiError && err.status === 403) return 'forbidden'
+      if (err instanceof ApiError && err.status === 404) return 'not-found'
+      error.value = err.message || 'Fehler beim Laden des Beschlusses'
+      console.error('Error loading decision:', err)
+      return 'error'
     }
   }
 
@@ -316,6 +339,7 @@ export const useDecisionStore = defineStore('decisions', () => {
     completedDecisions,
     loadManagementData,
     fetchDecisions,
+    loadDecision,
     addDecision,
     updateDecision,
     setDecisionCompleted,
