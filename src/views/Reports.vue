@@ -197,7 +197,7 @@
       <div class="mt-6 flex justify-end space-x-4">
         <button
             @click="exportToPDF"
-            :disabled="reportsStore.loading || reportsStore.reportDecisions.length === 0"
+            :disabled="reportsStore.loading || reportsStore.printableReportDecisions.length === 0"
             class="px-4 py-2 bg-error-600 text-white rounded-lg hover:bg-error-700 transition-colors duration-200 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <DocumentArrowDownIcon class="h-4 w-4 mr-2" />
@@ -205,7 +205,7 @@
         </button>
         <button
             @click="printReport"
-            :disabled="reportsStore.loading || reportsStore.reportDecisions.length === 0"
+            :disabled="reportsStore.loading || reportsStore.printableReportDecisions.length === 0"
             class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <PrinterIcon class="h-4 w-4 mr-2" />
@@ -289,7 +289,7 @@ function formatDate(dateString: string): string {
 function exportToPDF() {
   exportReportToPDF({
     year: reportsStore.selectedYear,
-    decisions: reportsStore.reportDecisions,
+    decisions: reportsStore.printableReportDecisions,
     title: `Bericht zum Ende Jahr ${reportsStore.selectedYear} über die noch nicht abschließend erledigten Beschlüsse der Gremien`
   })
 }
@@ -297,7 +297,7 @@ function exportToPDF() {
 function printReport() {
   printReportPDF({
     year: reportsStore.selectedYear,
-    decisions: reportsStore.reportDecisions,
+    decisions: reportsStore.printableReportDecisions,
     title: `Bericht zum Ende Jahr ${reportsStore.selectedYear} über die noch nicht abschließend erledigten Beschlüsse der Gremien`
   })
 }

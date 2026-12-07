@@ -126,6 +126,11 @@ export const useReportsStore = defineStore('reports', () => {
             .filter(d => d.status !== 'completed')
     )
 
+    // Gedruckter/exportierter Bericht enthält nie gelöschte Beschlüsse; Admins sehen sie nur in der Ansicht.
+    const printableReportDecisions = computed(() =>
+        reportDecisions.value.filter(d => !d.deleted)
+    )
+
     const decisionsWithoutReportForSelectedYear = computed(() =>
         decisions.value.filter(d => {
             if (d.status === 'completed') return false
@@ -186,6 +191,7 @@ export const useReportsStore = defineStore('reports', () => {
         inProgressDecisions,
         overdueDecisions,
         reportDecisions,
+        printableReportDecisions,
         decisionsWithoutReportForSelectedYear,
         fetchReportDecisions,
         getCurrentYear,
