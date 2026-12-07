@@ -369,11 +369,11 @@ export function svgToPng(svgSource: string, width = 400, height = 400): Promise<
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function exportReportToPDF(options: PDFExportOptions): void {
-    const { year } = options
+/** Vollständiger Bericht inkl. Fußzeile (Titel, Seitenzahl). Download und Drucken nutzen beide dieses Dokument. */
+function buildReportDocument(options: PDFExportOptions): jsPDF {
     const doc = buildPDFDoc(options)
 
-    const reportTitle = `Bericht ${year} – nicht erledigte Beschlüsse der Gremien`
+    const reportTitle = `Bericht ${options.year} – nicht erledigte Beschlüsse der Gremien`
 
     const totalPages: number = (doc.internal as any).pages.length - 1
     for (let i = 1; i <= totalPages; i++) {
@@ -381,12 +381,17 @@ export function exportReportToPDF(options: PDFExportOptions): void {
         drawFooter(doc, i, totalPages, reportTitle)
     }
 
-    const fileName = `${year.replace('/', '-')}-bericht.pdf`
+    return doc
+}
+
+export function exportReportToPDF(options: PDFExportOptions): void {
+    const doc = buildReportDocument(options)
+    const fileName = `${options.year.replace('/', '-')}-bericht.pdf`
     doc.save(fileName)
 }
 
 export function printReportPDF(options: PDFExportOptions): void {
-    const doc = buildPDFDoc(options)
+    const doc = buildReportDocument(options)
     const blob = doc.output('blob')
     const url  = URL.createObjectURL(blob)
     const printWindow = window.open(url, '_blank')
