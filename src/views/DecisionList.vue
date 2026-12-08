@@ -378,13 +378,10 @@ const topics = computed(() => store.topics)
 const filteredDecisions = computed(() => {
   let filtered = decisions.value
 
+  // Welche Beschlüsse ein Benutzer sehen darf, entscheidet das Backend
+  // (eigene Organisationseinheit plus untergeordnete Einheiten).
   if (!authStore.isAdmin) {
     filtered = filtered.filter(d => !d.deleted)
-
-    const userDepartment = authStore.user?.responsibleDepartment
-    if (userDepartment) {
-      filtered = filtered.filter(d => d.responsibleDepartments.includes(userDepartment))
-    }
   } else {
     if (!showDeletedFilter.value) {
       filtered = filtered.filter(d => !d.deleted)

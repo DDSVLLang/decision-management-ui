@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useAuthStore } from './auth'
 import { DecisionsApi, type Decision as ApiDecision, type DecisionSearchParams } from '../lib/decisionsApi'
 import type { Department } from '../lib/decisionsApi'
 
@@ -65,8 +64,6 @@ export const useReportsStore = defineStore('reports', () => {
     const pageSize = ref(20)
     const selectedYear = ref(getCurrentYear())
 
-    const authStore = useAuthStore()
-
     async function fetchReportDecisions(page: number = 0, size: number = 2000) {
         loading.value = true
         error.value = null
@@ -76,10 +73,7 @@ export const useReportsStore = defineStore('reports', () => {
                 size
             }
 
-            if (!authStore.isAdmin && authStore.user?.responsibleDepartment) {
-                params.department = authStore.user.responsibleDepartment
-            }
-
+            // Das Backend beschränkt Benutzer selbst auf ihre Organisationseinheit plus untergeordnete Einheiten.
             params.status = 'in-progress'
 
             const response = await DecisionsApi.searchDecisions(params)

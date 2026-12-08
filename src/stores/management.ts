@@ -26,6 +26,9 @@ export interface Department {
     name: string
     shortName?: string
     description?: string
+    /** Übergeordnete Organisationseinheit (z. B. Fachbereich eines Fachdienstes). */
+    parentId: string | null
+    parentName: string | null
     created_at: string
     updated_at: string
 }
@@ -57,6 +60,8 @@ function mapDepartmentDtoToDepartment(dto: DepartmentDto): Department {
         name: dto.name,
         shortName: dto.shortName,
         description: dto.description,
+        parentId: dto.parentId ?? null,
+        parentName: dto.parentName ?? null,
         created_at: dto.createdAt,
         updated_at: dto.updatedAt
     }
@@ -216,11 +221,11 @@ export const useManagementStore = defineStore('management', () => {
         }
     }
 
-    async function addDepartment(name: string, shortName?: string, description?: string) {
+    async function addDepartment(name: string, shortName?: string, description?: string, parentId?: string | null) {
         loading.value = true
         error.value = null
         try {
-            const departmentDto = await DepartmentsApi.create({ name, shortName, description })
+            const departmentDto = await DepartmentsApi.create({ name, shortName, description, parentId: parentId || undefined })
             const newDepartment = mapDepartmentDtoToDepartment(departmentDto)
             departments.value.push(newDepartment)
             departments.value.sort((a, b) => a.name.localeCompare(b.name))
@@ -233,11 +238,12 @@ export const useManagementStore = defineStore('management', () => {
         }
     }
 
-    async function updateDepartment(id: string, name: string, shortName?: string, description?: string) {
+    async function updateDepartment(id: string, name: string, shortName?: string, description?: string, parentId?: string | null) {
         loading.value = true
         error.value = null
         try {
-            const departmentDto = await DepartmentsApi.update(id, { name, shortName, description })
+            // Backend-Vertrag: "" entfernt die Zuordnung, null/fehlend ließe sie unverändert.
+            const departmentDto = await DepartmentsApi.update(id, { name, shortName, description, parentId: parentId || '' })
             const updatedDepartment = mapDepartmentDtoToDepartment(departmentDto)
             const index = departments.value.findIndex(t => t.id === id)
             if (index !== -1) {
@@ -251,6 +257,26 @@ export const useManagementStore = defineStore('management', () => {
         } finally {
             loading.value = false
         }
+    }
+
+    /**
+     * Mögliche übergeordnete Einheiten für eine Organisationseinheit: alle außer ihr selbst
+     * und den Einheiten unter ihr (sonst entstünde ein Kreis, den das Backend ablehnt).
+     */
+    function selectableParentDepartments(departmentId: string | null): Department[] {
+        if (!departmentId) return departments.value
+        const excluded = new Set<string>([departmentId])
+        let added = true
+        while (added) {
+            added = false
+            for (const d of departments.value) {
+                if (d.parentId && excluded.has(d.parentId) && !excluded.has(d.id)) {
+                    excluded.add(d.id)
+                    added = true
+                }
+            }
+        }
+        return departments.value.filter(d => !excluded.has(d.id))
     }
 
     async function deleteDepartment(id: string) {
@@ -284,6 +310,7 @@ export const useManagementStore = defineStore('management', () => {
         loadDepartments,
         addDepartment,
         updateDepartment,
-        deleteDepartment
+        deleteDepartment,
+        selectableParentDepartments
     }
 })

@@ -42,6 +42,9 @@
               Kürzel
             </th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Übergeordnet
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               Beschreibung
             </th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -59,6 +62,9 @@
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
               {{ department.shortName || '-' }}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+              {{ department.parentName || '-' }}
             </td>
             <td class="px-6 py-4 text-sm text-gray-500">
               {{ department.description || '-' }}
@@ -142,6 +148,24 @@
 
                     <div>
                       <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Übergeordnete Organisationseinheit
+                      </label>
+                      <select
+                          v-model="formParentId"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      >
+                        <option value="">Keine</option>
+                        <option v-for="parent in parentOptions" :key="parent.id" :value="parent.id">
+                          {{ parent.name }}{{ parent.shortName ? ` (${parent.shortName})` : '' }}
+                        </option>
+                      </select>
+                      <p class="mt-1 text-xs text-gray-500">
+                        Die übergeordnete Einheit sieht und bearbeitet auch die Beschlüsse dieser Einheit.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 mb-1">
                         Beschreibung
                       </label>
                       <textarea
@@ -150,6 +174,10 @@
                           placeholder="z.B. Organisation, Personal, IT-Services"
                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
                       ></textarea>
+                    </div>
+
+                    <div v-if="store.error" class="p-3 bg-red-50 text-red-700 text-sm rounded-md">
+                      {{ store.error }}
                     </div>
                   </div>
 
@@ -239,7 +267,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useManagementStore, type Department } from '../stores/management'
 import { ArrowLeftIcon, PlusIcon, PencilIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
@@ -253,8 +281,11 @@ const dialogMode = ref<'add' | 'edit'>('add')
 const formName = ref('')
 const formShortName = ref('')
 const formDescription = ref('')
+const formParentId = ref('')
 const editingItem = ref<Department | null>(null)
 const itemToDelete = ref<Department | null>(null)
+
+const parentOptions = computed(() => store.selectableParentDepartments(editingItem.value?.id ?? null))
 
 onMounted(() => {
   store.loadDepartments()
@@ -269,7 +300,9 @@ function openAddDialog() {
   formName.value = ''
   formShortName.value = ''
   formDescription.value = ''
+  formParentId.value = ''
   editingItem.value = null
+  store.error = null
   showDialog.value = true
 }
 
@@ -278,7 +311,9 @@ function openEditDialog(department: Department) {
   formName.value = department.name
   formShortName.value = department.shortName || ''
   formDescription.value = department.description || ''
+  formParentId.value = department.parentId || ''
   editingItem.value = department
+  store.error = null
   showDialog.value = true
 }
 
@@ -287,6 +322,7 @@ function closeDialog() {
   formName.value = ''
   formShortName.value = ''
   formDescription.value = ''
+  formParentId.value = ''
   editingItem.value = null
 }
 
@@ -298,14 +334,16 @@ async function saveItem() {
       await store.addDepartment(
           formName.value.trim(),
           formShortName.value.trim(),
-          formDescription.value.trim() || undefined
+          formDescription.value.trim() || undefined,
+          formParentId.value || null
       )
     } else if (editingItem.value) {
       await store.updateDepartment(
           editingItem.value.id,
           formName.value.trim(),
           formShortName.value.trim(),
-          formDescription.value.trim() || undefined
+          formDescription.value.trim() || undefined,
+          formParentId.value || null
       )
     }
     closeDialog()

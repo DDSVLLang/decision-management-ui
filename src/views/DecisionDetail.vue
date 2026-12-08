@@ -331,13 +331,9 @@ const decision = computed(() =>
     store.decisions.find(d => d.id === route.params.id as string)
 )
 
-const accessDenied = computed(() => {
-  if (loadResult.value === 'forbidden') return true
-  if (!decision.value) return false
-  if (authStore.isAdmin) return false
-  if (!authStore.user?.department) return true
-  return !decision.value.responsibleDepartments.includes(authStore.user.department.name)
-})
+// Zugriff entscheidet das Backend (eigene Organisationseinheit plus untergeordnete Einheiten):
+// Beschlüsse aus der Liste sind bereits erlaubt, beim Einzelabruf meldet es 403.
+const accessDenied = computed(() => loadResult.value === 'forbidden')
 
 onMounted(async () => {
   if (!decision.value) {

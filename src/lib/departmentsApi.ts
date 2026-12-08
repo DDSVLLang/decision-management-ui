@@ -5,20 +5,27 @@ export interface DepartmentDto {
     name: string
     shortName: string
     description?: string
+    /** Übergeordnete Organisationseinheit, null wenn keine gesetzt ist. */
+    parentId: string | null
+    parentName: string | null
     createdAt: string
     updatedAt: string
 }
 
 export interface CreateDepartmentDto {
     name: string
-    shortName: string
+    shortName?: string
     description?: string
+    /** Leer oder fehlend: keine übergeordnete Einheit. */
+    parentId?: string
 }
 
 export interface UpdateDepartmentDto {
     name: string
-    shortName: string
+    shortName?: string
     description?: string
+    /** Fehlt/null: unverändert. "": Zuordnung entfernen. UUID: setzen. */
+    parentId?: string
 }
 
 interface ApiResponse<T> {
@@ -54,11 +61,7 @@ export class DepartmentsApi {
         }
     }
 
-    static async create(data: {
-        name: string;
-        shortName: string | undefined;
-        description: string | undefined
-    }): Promise<DepartmentDto> {
+    static async create(data: CreateDepartmentDto): Promise<DepartmentDto> {
         try {
             const response = await api.post<ApiResponse<DepartmentDto>>(this.BASE_PATH, data)
             if (!response.data) {
@@ -71,11 +74,7 @@ export class DepartmentsApi {
         }
     }
 
-    static async update(id: string, data: {
-        name: string;
-        shortName: string | undefined;
-        description: string | undefined
-    }): Promise<DepartmentDto> {
+    static async update(id: string, data: UpdateDepartmentDto): Promise<DepartmentDto> {
         try {
             const response = await api.put<ApiResponse<DepartmentDto>>(`${this.BASE_PATH}/${id}`, data)
             if (!response.data) {
